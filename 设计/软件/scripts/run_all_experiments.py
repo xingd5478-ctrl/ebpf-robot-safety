@@ -13,7 +13,6 @@ COLLECTOR = os.path.join(SW_DIR, "bin", "collector")
 DEMO = os.path.join(SW_DIR, "ros2", "demo_control.py")
 DATA_DIR = SCRIPT_DIR  # 实验数据/
 API = "http://localhost:8090"
-PASS = "xing750808"
 
 os.makedirs(DATA_DIR, exist_ok=True)
 
@@ -28,7 +27,7 @@ def api_post(endpoint, data, timeout=5):
     return json.loads(urllib.request.urlopen(req, timeout=timeout).read())
 
 def run_sudo(cmd):
-    return subprocess.run(f"echo {PASS} | sudo -S {cmd}", shell=True,
+    return subprocess.run(f"sudo -n {cmd}", shell=True,
         capture_output=True, text=True)
 
 def save_json(filename, data):
@@ -49,7 +48,7 @@ def stop_collector():
 
 def start_collector():
     subprocess.Popen(
-        f"echo {PASS} | sudo -S -E bash -c 'export BPF_DIR=\"{BPF_DIR}\" && {COLLECTOR}'",
+        f"sudo -n -E bash -c 'export BPF_DIR=\"{BPF_DIR}\" && {COLLECTOR}'",
         shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(4)
     for _ in range(5):

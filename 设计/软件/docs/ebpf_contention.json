@@ -1,0 +1,43 @@
+{
+ "mode": "contention",
+ "duration": 20.0,
+ "pid": 61324,
+ "summary_before": {
+  "loop_warnings": 0,
+  "loop_criticals": 5,
+  "serial_stalls": 27,
+  "sched_events": 0
+ },
+ "summary_after": {
+  "loop_warnings": 13,
+  "loop_criticals": 6,
+  "serial_stalls": 232,
+  "sched_events": 0,
+  "max_jitter_us": 44777.357,
+  "last_jitter_us": 1635.412,
+  "robot_safety": "CRITICAL"
+ },
+ "loop_events_total": 19,
+ "loop_events_my_pid": 14,
+ "jitter_history_all": {
+  "n": 19,
+  "p50": 1584.593,
+  "p95": 34634.774,
+  "p99": 44777.357,
+  "max": 44777.357,
+  "mean": 5853.854315789474
+ },
+ "jitter_history_my_pid": {
+  "n": 14,
+  "p50": 789.809,
+  "p95": 1999.418,
+  "p99": 2321.69,
+  "max": 2321.69,
+  "mean": 1247.5618571428572
+ },
+ "my_events_severity": {
+  "0": 0,
+  "1": 13,
+  "2": 1
+ }
+}

@@ -63,6 +63,11 @@ for data, desc in test_vectors:
     check(f'CRC16({desc}) = 0x{crc:04X}', 0 < crc <= 0xFFFF,
           f'got {crc}')
 
+# Standard CRC-16/CCITT-FALSE check value
+check('CRC16("123456789") == 0x29B1',
+      py_crc16(b'123456789') == 0x29B1,
+      f'got 0x{py_crc16(b"123456789"):04X}')
+
 # Verify CRC16 self-consistency: CRC should detect single-bit errors
 original = bytes([0xBA, 0xDD, 0x05] + [0xAB]*27)
 crc_orig = py_crc16(original)
@@ -181,7 +186,7 @@ def api_ok(endpoint):
         resp = urllib.request.urlopen(f'{api_url}{endpoint}', timeout=2)
         return resp.status == 200
     except Exception as e:
-        return False, str(e)
+        return False
 
 # Only run if collector is running
 collector_alive = False

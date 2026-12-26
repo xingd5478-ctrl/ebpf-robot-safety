@@ -5,9 +5,13 @@
   3. Sched monitor: PID registration + CPU stress
 """
 import urllib.request, json, subprocess, time, os, struct
+from pathlib import Path
 
 API = "http://localhost:8090"
-PASS = "xing750808"
+SOFT = Path(__file__).resolve().parents[1]
+BPF_DIR = str(SOFT / "bpf")
+COLLECTOR = str(SOFT / "bin" / "collector")
+ROBOT = str(SOFT / "ros2" / "robot_control.py")
 RESULTS = {}
 
 def api_get(endpoint, timeout=5):
@@ -73,10 +77,10 @@ print("Experiment 4+: Serial Monitor — Baseline + Controlled Stall")
 print("=" * 60)
 
 # Reset collector for clean serial stats
-subprocess.run(f"echo {PASS} | sudo -S pkill collector", shell=True)
+subprocess.run(f"sudo -n pkill collector", shell=True)
 time.sleep(2)
 subprocess.Popen(
-    f"echo {PASS} | sudo -S bash -c 'export BPF_DIR=\"/home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/bpf\" && /home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/bin/collector'",
+    f"sudo -n bash -c 'export BPF_DIR=\"{BPF_DIR}\" && {COLLECTOR}'",
     shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(3)
 
@@ -84,7 +88,7 @@ time.sleep(3)
 print("Phase 1: Continuous reading (10s baseline)...")
 s0 = api_get("/api/summary")
 proc = subprocess.Popen(
-    ["python3", "/home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/ros2/robot_control.py",
+    ["python3", ROBOT,
      "--serial", "/dev/ttyUSB1", "--freq", "100"],
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(10)
@@ -103,7 +107,7 @@ print("Phase 2: Controlled stall (3s pause)...")
 time.sleep(3)
 
 proc2 = subprocess.Popen(
-    ["python3", "/home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/ros2/robot_control.py",
+    ["python3", ROBOT,
      "--serial", "/dev/ttyUSB1", "--freq", "100"],
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(3)
@@ -125,7 +129,7 @@ print("=" * 60)
 
 # Run robot_control.py with CPU stress for 5s
 proc3 = subprocess.Popen(
-    ["python3", "/home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/ros2/robot_control.py",
+    ["python3", ROBOT,
      "--serial", "/dev/ttyUSB1", "--freq", "100"],
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(3)

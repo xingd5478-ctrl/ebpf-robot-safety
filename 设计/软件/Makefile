@@ -2,6 +2,7 @@
 
 CLANG  ?= clang
 CFLAGS := -O2 -g -Wall -target bpf -D__TARGET_ARCH_x86
+GOPROXY ?= https://goproxy.cn,direct
 BPFDIR := bpf
 
 BPF_OBJS := $(BPFDIR)/loop_monitor.bpf.o $(BPFDIR)/serial_monitor.bpf.o $(BPFDIR)/sched_monitor.bpf.o
@@ -18,7 +19,7 @@ build-bpf: $(BPF_OBJS)
 # --- Go compilation ---
 build-go:
 	@mkdir -p bin
-	cd cmd/collector && CGO_ENABLED=0 go build -buildvcs=false -o ../../bin/collector . 2>&1 || echo "Go build skipped (need cilium/ebpf)"
+	cd cmd/collector && GOPROXY=$(GOPROXY) CGO_ENABLED=0 go build -buildvcs=false -o ../../bin/collector .
 	@if [ -f bin/collector ]; then echo "[OK] bin/collector"; fi
 
 # --- Run ---

@@ -1,16 +1,22 @@
 #!/bin/bash
 # Experiment 2: Fault Injection Detection
 set -e
-PASS="xing750808"
+if ! sudo -n true 2>/dev/null; then
+    echo "ERROR: run 'sudo -v' first (sudo credentials are not cached)" >&2
+    exit 1
+fi
 API="http://localhost:8090"
 
 # Reset collector for clean state
-echo "$PASS" | sudo -S pkill collector 2>/dev/null || true
+sudo -n pkill collector 2>/dev/null || true
 sleep 2
 
-BPF_DIR="/home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/bpf"
-COLLECTOR="/home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/bin/collector"
-echo "$PASS" | sudo -S bash -c "export BPF_DIR=\"$BPF_DIR\" && $COLLECTOR" > /tmp/collector.log 2>&1 &
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SOFT="$(cd "$HERE/.." && pwd)"
+BPF_DIR="$SOFT/bpf"
+COLLECTOR="$SOFT/bin/collector"
+DEMO="$SOFT/ros2/demo_control.py"
+sudo -n bash -c "export BPF_DIR=\"$BPF_DIR\" && $COLLECTOR" > /tmp/collector.log 2>&1 &
 sleep 3
 
 # Verify running
@@ -31,7 +37,7 @@ for FAULT in 5 3 0; do
     c0=$(echo "$s0" | python3 -c "import sys,json; print(json.load(sys.stdin).get('loop_criticals',0))")
 
     # Run fault injection for 22 seconds
-    python3 "/home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/ros2/demo_control.py" --fault $FAULT > /tmp/fault_test.log 2>&1 &
+    python3 "$DEMO" --fault $FAULT > /tmp/fault_test.log 2>&1 &
     DPID=$!
     sleep 22
     kill $DPID 2>/dev/null

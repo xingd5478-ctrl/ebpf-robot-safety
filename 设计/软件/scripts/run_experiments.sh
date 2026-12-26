@@ -3,12 +3,15 @@
 # Run from WSL: bash scripts/run_experiments.sh
 
 set -e
+# 脚本不保存 sudo 密码；先运行 `sudo -v` 缓存凭据
+if ! sudo -n true 2>/dev/null; then
+    echo "ERROR: run 'sudo -v' first (sudo credentials are not cached)" >&2
+    exit 1
+fi
 export PATH=/usr/local/go/bin:$PATH
 export BPF_DIR=bpf
 export GOPROXY=https://goproxy.cn,direct
 cd "$(dirname "$0")/.."
-
-PASS=xing750808
 
 echo "=============================================="
 echo "  Experiment 2: Fault Injection (30s)"
@@ -17,15 +20,15 @@ echo "=============================================="
 # Rebuild
 make clean 2>/dev/null
 make build-bpf 2>&1
-cd cmd/collector && CGO_ENABLED=0 go build -buildvcs=false -o ../../bin/collector . 2>&1 && cd ../..
+make build-go
 echo "Build OK"
 
 # Setup BPF
-echo "$PASS" | sudo -S pkill collector 2>/dev/null || true
+sudo -n pkill collector 2>/dev/null || true
 sleep 1
 
 # Start collector
-echo "$PASS" | sudo -S -E ./bin/collector > /tmp/coll.log 2>&1 &
+sudo -n -E ./bin/collector > /tmp/coll.log 2>&1 &
 CPID=$!
 sleep 3
 
@@ -132,15 +135,15 @@ echo ""
 echo "=============================================="
 echo "  Experiment 1: BPF Probe Verification"
 echo "=============================================="
-echo "$PASS" | sudo -S bpftool prog list 2>/dev/null | grep -E "nanosleep|clock_nanosleep|tty|sched_switch|sched_wakeup" | head -10
+sudo -n bpftool prog list 2>/dev/null | grep -E "nanosleep|clock_nanosleep|tty|sched_switch|sched_wakeup" | head -10
 
 echo ""
 echo "--- BPF Map List ---"
-echo "$PASS" | sudo -S bpftool map list 2>/dev/null | head -20
+sudo -n bpftool map list 2>/dev/null | head -20
 
 # --- Cleanup ---
 echo ""
-echo "$PASS" | sudo -S kill $CPID 2>/dev/null
+sudo -n kill $CPID 2>/dev/null
 wait $CPID 2>/dev/null
 echo "=============================================="
 echo "  Experiments Complete"

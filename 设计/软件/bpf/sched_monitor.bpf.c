@@ -1,13 +1,14 @@
-// sched_monitor.bpf.c — ROS2 Node Scheduling Latency Monitor (v2)
+// sched_monitor.bpf.c — Linux Scheduling Latency Monitor (v2)
 //
 // Uses tracepoint/sched/sched_wakeup to detect when a monitored
-// ROS2 process is woken up, and sched_switch to detect when it
-// actually gets CPU time. The difference = scheduling latency.
+// process is woken up, and sched_switch to detect when it
+// actually gets CPU time. The difference = scheduling wait time.
 //
-// This version uses proper BPF_PROG macros to safely access
-// tracepoint fields without raw pointer arithmetic.
+// This version uses tracepoint section names and CO-RE field reads
+// (BPF_CORE_READ) for sched_wakeup and sched_switch fields.
 
 #include "common.h"
+#include "trace_types.h"
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_tracing.h>
 #include <bpf/bpf_core_read.h>
@@ -58,14 +59,8 @@ struct {
 SEC("tracepoint/sched/sched_wakeup")
 int tp_wakeup(void *ctx)
 {
-    __s32 pid;
-    // sched_wakeup tracepoint format:
-    // field:comm;  offset:8;  size:16
-    // field:pid;   offset:24; size:4
-
-    // Use bpf_probe_read_kernel with proper kernel pointee
-    if (bpf_probe_read_kernel(&pid, sizeof(pid), (void *)((long)ctx + 24)) < 0)
-        return 0;
+    struct trace_event_raw_sched_wakeup_template *wake = ctx;
+    __s32 pid = BPF_CORE_READ(wake, pid);
 
     __u8 *mon = bpf_map_lookup_elem(&monitored_pids, &pid);
     if (!mon)
@@ -80,24 +75,14 @@ int tp_wakeup(void *ctx)
 SEC("tracepoint/sched/sched_switch")
 int tp_sched_switch(void *ctx)
 {
-    __s32 prev_pid, next_pid;
+    struct trace_event_raw_sched_switch *sw = ctx;
+    __s32 prev_pid = BPF_CORE_READ(sw, prev_pid);
+    __s32 next_pid = BPF_CORE_READ(sw, next_pid);
+    char prev_comm[16];
     char next_comm[16];
 
-    // sched_switch tracepoint format:
-    // field:prev_comm;   offset:8;  size:16
-    // field:prev_pid;    offset:24; size:4
-    // field:prev_prio;   offset:28; size:4
-    // field:prev_state;  offset:32; size:8
-    // field:next_comm;   offset:40; size:16
-    // field:next_pid;    offset:56; size:4
-    // field:next_prio;   offset:60; size:4
-
-    if (bpf_probe_read_kernel(&next_pid, sizeof(next_pid), (void *)((long)ctx + 56)) < 0)
-        return 0;
-    if (bpf_probe_read_kernel_str(&next_comm, sizeof(next_comm), (void *)((long)ctx + 40)) < 0)
-        return 0;
-    if (bpf_probe_read_kernel(&prev_pid, sizeof(prev_pid), (void *)((long)ctx + 24)) < 0)
-        return 0;
+    BPF_CORE_READ_STR_INTO(&next_comm, sw, next_comm);
+    BPF_CORE_READ_STR_INTO(&prev_comm, sw, prev_comm);
 
     __u64 now = bpf_ktime_get_ns();
 
@@ -140,7 +125,7 @@ int tp_sched_switch(void *ctx)
                     evt->pid = prev_pid;
                     evt->wait_ns = 0;
                     evt->runtime_ns = runtime;
-                    __builtin_memcpy(evt->comm, next_comm, 16);
+                    __builtin_memcpy(evt->comm, prev_comm, 16);
                     bpf_ringbuf_submit(evt, 0);
                 }
             }

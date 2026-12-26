@@ -18,17 +18,15 @@ for fault_setting in [3, 5, 0]:
     print("="*50)
 
     # Start collector
-    subprocess.run(["sudo", "-S", "pkill", "collector"],
-                   input="xing750808\n", text=True, capture_output=True)
+    subprocess.run(["sudo", "-n", "pkill", "collector"],
+                   capture_output=True)
     time.sleep(1)
 
     proc = subprocess.Popen(
-        ["sudo", "-S", "-E", "./bin/collector"],
-        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        ["sudo", "-n", "-E", "./bin/collector"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         env={**os.environ, "BPF_DIR": "bpf", "PATH": "/usr/local/go/bin:" + os.environ.get("PATH","")}
     )
-    proc.stdin.write(b"xing750808\n")
-    proc.stdin.flush()
     time.sleep(3)
 
     # Run demo

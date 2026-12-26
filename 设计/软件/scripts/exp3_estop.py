@@ -5,7 +5,6 @@ Measures end-to-end latency from ESTOP injection to detection via polling.
 import urllib.request, json, time
 
 API = "http://localhost:8090"
-PASS = "xing750808"
 TRIALS = 20
 
 print("=" * 60)

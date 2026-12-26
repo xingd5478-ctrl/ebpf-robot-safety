@@ -1,8 +1,11 @@
-// loop_monitor.bpf.c — Control Loop Period Jitter Monitor (v4)
+// loop_monitor.bpf.c — Control Thread Sleep-Interval Monitor (v4)
 //
 // v4: Added monitored_pids map — robot control PIDs skip 64:1 subsampling.
 //     This gives 100% sampling for the robot process while keeping low overhead
 //     for other system processes.
+//
+// Note: hooks the nanosleep/clock_nanosleep syscall-entry tracepoints,
+//       not the hrtimer itself; the measured interval is a sleep-call interval.
 //
 // Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/usr/include -I./bpf -c $< -o $@
 

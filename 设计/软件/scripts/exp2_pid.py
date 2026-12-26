@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Experiment 2 v2: Track demo PID for clean fault injection detection."""
 import urllib.request, json, subprocess, time, os
+from pathlib import Path
 
 API = "http://localhost:8090"
-PASS = "xing750808"
-BPF_DIR = "/home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/bpf"
-COLLECTOR = "/home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/bin/collector"
-DEMO = "/home/xingdong/桌面/ebpf-robot-safety/ebpf-robot-safety/ros2/demo_control.py"
+SOFT = Path(__file__).resolve().parents[1]
+BPF_DIR = str(SOFT / "bpf")
+COLLECTOR = str(SOFT / "bin" / "collector")
+DEMO = str(SOFT / "ros2" / "demo_control.py")
 
 def restart_collector():
-    subprocess.run(f"echo {PASS} | sudo -S pkill collector", shell=True, capture_output=True)
+    subprocess.run(f"sudo -n pkill collector", shell=True, capture_output=True)
     time.sleep(2)
     subprocess.Popen(
-        f"echo {PASS} | sudo -S bash -c 'export BPF_DIR=\"{BPF_DIR}\" && {COLLECTOR}'",
+        f"sudo -n bash -c 'export BPF_DIR=\"{BPF_DIR}\" && {COLLECTOR}'",
         shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(3)
     for _ in range(5):

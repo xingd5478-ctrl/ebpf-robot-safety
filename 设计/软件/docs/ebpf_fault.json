@@ -1,0 +1,43 @@
+{
+ "mode": "fault",
+ "duration": 22.0,
+ "pid": 61267,
+ "summary_before": {
+  "loop_warnings": 0,
+  "loop_criticals": 4,
+  "serial_stalls": 21,
+  "sched_events": 0
+ },
+ "summary_after": {
+  "loop_warnings": 2,
+  "loop_criticals": 9,
+  "serial_stalls": 252,
+  "sched_events": 0,
+  "max_jitter_us": 74490.313,
+  "last_jitter_us": 7319.218,
+  "robot_safety": "CRITICAL"
+ },
+ "loop_events_total": 11,
+ "loop_events_my_pid": 7,
+ "jitter_history_all": {
+  "n": 11,
+  "p50": 4585.144,
+  "p95": 74490.313,
+  "p99": 74490.313,
+  "max": 74490.313,
+  "mean": 11187.372272727273
+ },
+ "jitter_history_my_pid": {
+  "n": 7,
+  "p50": 2565.293,
+  "p95": 7319.218,
+  "p99": 7319.218,
+  "max": 7319.218,
+  "mean": 3518.162142857143
+ },
+ "my_events_severity": {
+  "0": 0,
+  "1": 2,
+  "2": 5
+ }
+}
